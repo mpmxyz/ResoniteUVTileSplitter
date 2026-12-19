@@ -114,27 +114,27 @@ internal static class Mixer {
 		MeshX targetMesh = outputVertex.Mesh;
 		foreach (BlendShape sourceBlendshape in sourceMesh.BlendShapes) {
 			string name = sourceBlendshape.Name;
-			BlendShape targetBlendshape = targetMesh.GetBlendShape(name);
+			DenseBlendShape targetBlendshape = targetMesh.GetBlendShape(name).EnsureDenseBlendShape();
 			//assumes sourceBlendshape.FrameCount == targetBlendshape.FrameCount
 			for (int frameIndex = 0; frameIndex < sourceBlendshape.FrameCount; frameIndex++) {
 				BlendShapeFrame sourceFrame = sourceBlendshape[frameIndex];
-				BlendShapeFrame targetFrame = targetBlendshape[frameIndex];
+				DenseBlendShapeFrame targetFrame = targetBlendshape[frameIndex];
 				
-				float3 positionDeltaA = sourceFrame.RawPositions[a.Index];
-				float3 positionDeltaB = sourceFrame.RawPositions[b.Index];
-				float3 positionDeltaC = sourceFrame.RawPositions[c.Index];
-				targetFrame.RawPositions[outputVertex.Index] = Mix(coefficients, positionDeltaA, positionDeltaB, positionDeltaC);
+				float3 positionDeltaA = sourceFrame.GetPositionDelta(a.Index);
+				float3 positionDeltaB = sourceFrame.GetPositionDelta(b.Index);
+				float3 positionDeltaC = sourceFrame.GetPositionDelta(c.Index);
+				targetFrame.SetPositionDelta(outputVertex.Index, Mix(coefficients, positionDeltaA, positionDeltaB, positionDeltaC));
 				if (sourceBlendshape.HasNormals) {
-					float3 normalDeltaA = sourceFrame.RawNormals[a.Index];
-					float3 normalDeltaB = sourceFrame.RawNormals[b.Index];
-					float3 normalDeltaC = sourceFrame.RawNormals[c.Index];
-					targetFrame.RawNormals[outputVertex.Index] = Mix(coefficients, normalDeltaA, normalDeltaB, normalDeltaC);
+					float3 normalDeltaA = sourceFrame.GetNormalDelta(a.Index);
+					float3 normalDeltaB = sourceFrame.GetNormalDelta(b.Index);
+					float3 normalDeltaC = sourceFrame.GetNormalDelta(c.Index);
+					targetFrame.SetNormalDelta(outputVertex.Index, Mix(coefficients, normalDeltaA, normalDeltaB, normalDeltaC));
 				}
 				if (sourceBlendshape.HasTangents) {
-					float3 tangentDeltaA = sourceFrame.RawTangents[a.Index];
-					float3 tangentDeltaB = sourceFrame.RawTangents[b.Index];
-					float3 tangentDeltaC = sourceFrame.RawTangents[c.Index];
-					targetFrame.RawTangents[outputVertex.Index] = Mix(coefficients, tangentDeltaA, tangentDeltaB, tangentDeltaC);
+					float3 tangentDeltaA = sourceFrame.GetTangentDelta(a.Index);
+					float3 tangentDeltaB = sourceFrame.GetTangentDelta(b.Index);
+					float3 tangentDeltaC = sourceFrame.GetTangentDelta(c.Index);
+					targetFrame.SetTangentDelta(outputVertex.Index, Mix(coefficients, tangentDeltaA, tangentDeltaB, tangentDeltaC));
 				}
 			}
 		}
