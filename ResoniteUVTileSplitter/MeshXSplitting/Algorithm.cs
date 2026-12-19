@@ -166,12 +166,18 @@ internal static class Algorithm {
 
 		DebugHelpers.Msg($"Stripping unused vertices...");
 
-
 		foreach ((UVTileKey key, MeshX mesh) in mappedMeshes.ToList()) {
 			mappedMeshes[key] = Cleanup.StripUnusedVertices(mesh);
 		}
 
-		string tileDescription= string.Join("", mappedMeshes.Select((e) => $"\n {e.Key.U},{e.Key.V}: {e.Value.VertexCount} vertices, {e.Value.TotalTriangleCount} triangles")); ;
+		DebugHelpers.Msg($"Sparsify blendshapes...");
+		float blendshapeAverage = 0.0f;
+		foreach ((UVTileKey key, MeshX mesh) in mappedMeshes) {
+			blendshapeAverage += mesh.ConvertBlendShapesToSparseIfEfficient();
+		}
+		DebugHelpers.Msg($"Sparsification: {blendshapeAverage / mappedMeshes.Count * 100f}% (avg.)");
+
+		string tileDescription = string.Join("", mappedMeshes.Select((e) => $"\n {e.Key.U},{e.Key.V}: {e.Value.VertexCount} vertices, {e.Value.TotalTriangleCount} triangles")); ;
 		DebugHelpers.Msg($"Splitting resulted in {mappedMeshes.Count} meshes. Tiles:{tileDescription}");
 
 		return mappedMeshes;
