@@ -18,7 +18,7 @@ internal static class Algorithm {
 	/// <returns>A mapping from UV tiles to their corresponding meshes</returns>
 	/// <exception cref="NotSupportedException">If submeshes other than PointSubmesh or TriangleSubmesh are found.</exception>
 	internal static Dictionary<UVTileKey, MeshX> SplitMeshByUVTiles(MeshX originalMesh, int uvChannel, out Dictionary<Triangle, MixingResult> trianglesWithIssues) {
-		DebugHelpers.Msg($"Splitting a Mesh with {originalMesh.VertexCount} vertices, {originalMesh.TotalPointCount} points and {originalMesh.TotalTriangleCount} triangles...");
+		ResoniteUVTileSplitter.Msg($"Splitting a Mesh with {originalMesh.VertexCount} vertices, {originalMesh.TotalPointCount} points and {originalMesh.TotalTriangleCount} triangles...");
 		if (uvChannel < 0 || uvChannel > 3) {
 			throw new ArgumentOutOfRangeException(nameof(uvChannel), uvChannel, "Only UV-Channels 0 to 3 inclusive are supported.");
 		}
@@ -27,8 +27,8 @@ internal static class Algorithm {
 		Dictionary<Triangle, MixingResult> _trianglesWithIssues = trianglesWithIssues;
 
 		MeshX GetMeshForTile(UVTileKey key) {
-			if (DebugHelpers.IsDebugEnabled) {
-				DebugHelpers.Debug($"GetMeshForKey {key}");
+			if (ResoniteUVTileSplitter.IsDebugEnabled()) {
+				ResoniteUVTileSplitter.Debug($"GetMeshForKey {key}");
 			}
 			if (mappedMeshes.TryGetValue(key, out MeshX? value)) return value;
 			var newMesh = new MeshX(originalMesh);
@@ -49,7 +49,7 @@ internal static class Algorithm {
 		void MapPointSubmesh(PointSubmesh sourcePoints) {
 			int subMeshIndex = sourcePoints.Index;
 			int pointCount = sourcePoints.Count;
-			DebugHelpers.Msg($"Splitting PointSubmesh {subMeshIndex} with {pointCount} points...");
+			ResoniteUVTileSplitter.Msg($"Splitting PointSubmesh {subMeshIndex} with {pointCount} points...");
 			for (int i = 0; i < pointCount; i++) {
 				Point point = sourcePoints.GetPoint(i);
 				UVTileKey key = UVTileKey.FromPoint(point.Vertex.GetUV(uvChannel));
@@ -66,7 +66,7 @@ internal static class Algorithm {
 		void MapTriangleSubmesh(TriangleSubmesh sourceTriangles) {
 			int subMeshIndex = sourceTriangles.Index;
 			int triangleCount = sourceTriangles.Count;
-			DebugHelpers.Msg($"Splitting TriangleSubmesh {subMeshIndex} with {triangleCount} triangles...");
+			ResoniteUVTileSplitter.Msg($"Splitting TriangleSubmesh {subMeshIndex} with {triangleCount} triangles...");
 			for (int i = 0; i < triangleCount; i++) {
 				Triangle sourceTriangle = sourceTriangles.GetTriangle(i);
 				var v0 = sourceTriangle.Vertex0;
@@ -76,8 +76,8 @@ internal static class Algorithm {
 				var uv1 = v1.GetUV(uvChannel);
 				var uv2 = v2.GetUV(uvChannel);
 				MixedUVTriangle fullUVTriangle = new(uv0, uv1, uv2);
-				if (DebugHelpers.IsDebugEnabled) {
-					DebugHelpers.Debug($"Triangle {i} ({v0.Index} {v1.Index} {v2.Index})");
+				if (ResoniteUVTileSplitter.IsDebugEnabled()) {
+					ResoniteUVTileSplitter.Debug($"Triangle {i} ({v0.Index} {v1.Index} {v2.Index})");
 				}
 
 				tiledUVs.Clear();
@@ -92,24 +92,24 @@ internal static class Algorithm {
 					var vTarget2 = targetMesh.GetVertex(v2.Index);
 
 					MixingResult TryGetMappedVertex(MixedUV uv, out Vertex vertex) {
-						if (DebugHelpers.IsDebugEnabled) {
-							DebugHelpers.Debug($"GetMappedVertex {uv}");
+						if (ResoniteUVTileSplitter.IsDebugEnabled()) {
+							ResoniteUVTileSplitter.Debug($"GetMappedVertex {uv}");
 						}
 						if (uv.Mixture == new float3(1, 0, 0)) {
-							if (DebugHelpers.IsDebugEnabled) {
-								DebugHelpers.Debug($"GetMappedVertex v0 {vTarget0.Position} {vTarget0.UV0}");
+							if (ResoniteUVTileSplitter.IsDebugEnabled()) {
+								ResoniteUVTileSplitter.Debug($"GetMappedVertex v0 {vTarget0.Position} {vTarget0.UV0}");
 							}
 							vertex = vTarget0;
 							return MixingResult.Ok;
 						} else if (uv.Mixture == new float3(0, 1, 0)) {
-							if (DebugHelpers.IsDebugEnabled) {
-								DebugHelpers.Debug($"GetMappedVertex v1 {vTarget1.Position} {vTarget1.UV0}");
+							if (ResoniteUVTileSplitter.IsDebugEnabled()) {
+								ResoniteUVTileSplitter.Debug($"GetMappedVertex v1 {vTarget1.Position} {vTarget1.UV0}");
 							}
 							vertex = vTarget1;
 							return MixingResult.Ok;
 						} else if (uv.Mixture == new float3(0, 0, 1)) {
-							if (DebugHelpers.IsDebugEnabled) {
-								DebugHelpers.Debug($"GetMappedVertex v2 {vTarget2.Position} {vTarget2.UV0}");
+							if (ResoniteUVTileSplitter.IsDebugEnabled()) {
+								ResoniteUVTileSplitter.Debug($"GetMappedVertex v2 {vTarget2.Position} {vTarget2.UV0}");
 							}
 							vertex = vTarget2;
 							return MixingResult.Ok;
@@ -118,15 +118,15 @@ internal static class Algorithm {
 						if (knownVertexMixtures.TryGetValue(mixtureKey, out var knowResult)) {
 							//avoided creating a duplicated vertex
 							vertex = knowResult.vertex;
-							DebugHelpers.Debug($"GetMappedVertex known mixture {vertex.Position} {vertex.UV0} {knowResult.result}");
+							ResoniteUVTileSplitter.Debug($"GetMappedVertex known mixture {vertex.Position} {vertex.UV0} {knowResult.result}");
 							return knowResult.result;
 						}
 
 						vertex = targetMesh.AddVertex();
 						var result = Mixer.MixVertices(uv.Mixture, vTarget0, vTarget1, vTarget2, vertex);
 						knownVertexMixtures.Add(mixtureKey, (vertex, result));
-						if (DebugHelpers.IsDebugEnabled) {
-							DebugHelpers.Debug($"GetMappedVertex new mixture {vertex.Position} {vertex.UV0} {result}");
+						if (ResoniteUVTileSplitter.IsDebugEnabled()) {
+							ResoniteUVTileSplitter.Debug($"GetMappedVertex new mixture {vertex.Position} {vertex.UV0} {result}");
 						}
 						return result;
 					}
@@ -136,12 +136,12 @@ internal static class Algorithm {
 					triangleResult |= TryGetMappedVertex(tileTriangle.UV1, out var outputVertex1);
 					triangleResult |= TryGetMappedVertex(tileTriangle.UV2, out var outputVertex2);
 					targetTriangles.AddTriangle(outputVertex0, outputVertex1, outputVertex2);
-					if (DebugHelpers.IsDebugEnabled) {
-						DebugHelpers.Debug($"Added Triangle ({outputVertex0.Position} {outputVertex0.UV0})({outputVertex1.Position} {outputVertex1.UV0})({outputVertex2.Position} {outputVertex2.UV0})");
+					if (ResoniteUVTileSplitter.IsDebugEnabled()) {
+						ResoniteUVTileSplitter.Debug($"Added Triangle ({outputVertex0.Position} {outputVertex0.UV0})({outputVertex1.Position} {outputVertex1.UV0})({outputVertex2.Position} {outputVertex2.UV0})");
 					}
 					if (triangleResult != MixingResult.Ok){
 						if ((triangleResult & MixingResult.TooManyBones) != 0) {
-							UniLog.Warning($"Mixing vertices {sourceTriangle.Vertex0Index}, {sourceTriangle.Vertex1Index} and {sourceTriangle.Vertex2Index} resulted in bone bindings with more than the maximum number of 4 bones. This may cause degraded visuals.");
+							ResoniteUVTileSplitter.Warn($"Mixing vertices {sourceTriangle.Vertex0Index}, {sourceTriangle.Vertex1Index} and {sourceTriangle.Vertex2Index} resulted in bone bindings with more than the maximum number of 4 bones. This may cause degraded visuals.");
 						}
 						_trianglesWithIssues[sourceTriangle] = _trianglesWithIssues.GetValueOrDefault(sourceTriangle) | triangleResult;
 					}
@@ -164,21 +164,21 @@ internal static class Algorithm {
 			}
 		}
 
-		DebugHelpers.Msg($"Stripping unused vertices...");
+		ResoniteUVTileSplitter.Msg($"Stripping unused vertices...");
 
 		foreach ((UVTileKey key, MeshX mesh) in mappedMeshes.ToList()) {
 			mappedMeshes[key] = Cleanup.StripUnusedVertices(mesh);
 		}
 
-		DebugHelpers.Msg($"Sparsify blendshapes...");
+		ResoniteUVTileSplitter.Msg($"Sparsify blendshapes...");
 		float blendshapeAverage = 0.0f;
 		foreach ((UVTileKey key, MeshX mesh) in mappedMeshes) {
 			blendshapeAverage += mesh.ConvertBlendShapesToSparseIfEfficient();
 		}
-		DebugHelpers.Msg($"Sparsification: {blendshapeAverage / mappedMeshes.Count * 100f}% (avg.)");
+		ResoniteUVTileSplitter.Msg($"Sparsification: {blendshapeAverage / mappedMeshes.Count * 100f}% (avg.)");
 
 		string tileDescription = string.Join("", mappedMeshes.Select((e) => $"\n {e.Key.U},{e.Key.V}: {e.Value.VertexCount} vertices, {e.Value.TotalTriangleCount} triangles")); ;
-		DebugHelpers.Msg($"Splitting resulted in {mappedMeshes.Count} meshes. Tiles:{tileDescription}");
+		ResoniteUVTileSplitter.Msg($"Splitting resulted in {mappedMeshes.Count} meshes. Tiles:{tileDescription}");
 
 		return mappedMeshes;
 	}

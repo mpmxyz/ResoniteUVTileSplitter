@@ -11,7 +11,7 @@ using ResoniteModLoader;
 namespace ResoniteUVTileSplitter;
 
 public class ResoniteUVTileSplitter : ResoniteMod {
-	internal const string VERSION_CONSTANT = "1.1.1";
+	internal const string VERSION_CONSTANT = "1.1.2";
 	public override string Name => "ResoniteUVTileSplitter";
 	public override string Author => "mpmxyz";
 	public override string Version => VERSION_CONSTANT;
@@ -112,7 +112,7 @@ public class ResoniteUVTileSplitter : ResoniteMod {
 	/// <returns>The task running the processing action</returns>
 	private static Task RunProcessingTask(MeshRenderer renderer, IButton button, Func<MeshX, Slot, Action<string>, Task> process) {
 		void SetLabel(string text) {
-			DebugHelpers.Msg(text);
+			ResoniteUVTileSplitter.Msg(text);
 			button.RunSynchronously(() => {
 				if (!button.IsRemoved) {
 					button.LabelText = text;

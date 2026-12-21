@@ -36,8 +36,8 @@ internal static class Cleanup {
 		
 		int nRemoved = originalVertexCount - newMesh.VertexCount;
 
-		if (DebugHelpers.IsDebugEnabled) {
-			DebugHelpers.Debug($"Removed {nRemoved} unused vertices.");
+		if (ResoniteUVTileSplitter.IsDebugEnabled()) {
+			ResoniteUVTileSplitter.Debug($"Removed {nRemoved} unused vertices.");
 		}
 
 		return newMesh;

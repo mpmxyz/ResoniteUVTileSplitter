@@ -27,7 +27,7 @@ internal static class Algorithm {
 			setStatus("No meshes in split result -> nothing to do");
 			return;
 		}
-		DebugHelpers.Debug($"Saving {tiledMeshes.Count} UV tiles...");
+		ResoniteUVTileSplitter.Debug($"Saving {tiledMeshes.Count} UV tiles...");
 		Dictionary<UVTileKey, Uri> meshURIs = [];
 
 		int saveProgress = 0;
@@ -36,9 +36,9 @@ internal static class Algorithm {
 			setStatus($"Saving UV Tile {key.U},{key.V}... ({saveProgress}/{tiledMeshes.Count})");
 			Uri uri = await originalRenderer.Engine.LocalDB.SaveAssetAsync(mesh).ConfigureAwait(continueOnCapturedContext: false);
 			meshURIs[key] = uri;
-			DebugHelpers.Debug($"Saved UV Tile {key.U},{key.V} as {uri}.");
+			ResoniteUVTileSplitter.Debug($"Saved UV Tile {key.U},{key.V} as {uri}.");
 		}
-		DebugHelpers.Debug($"Saved {tiledMeshes.Count} UV tiles. Creating MeshRenderers...");
+		ResoniteUVTileSplitter.Debug($"Saved {tiledMeshes.Count} UV tiles. Creating MeshRenderers...");
 
 		await default(ToWorld);
 
@@ -54,9 +54,9 @@ internal static class Algorithm {
 		Slot tileParentSlot = originalRenderer.Slot;
 
 		foreach ((UVTileKey key, Uri meshURI) in sortedMeshURIs) {
-			DebugHelpers.Debug($"Attaching tile {key.U},{key.V}: {meshURI}...");
+			ResoniteUVTileSplitter.Debug($"Attaching tile {key.U},{key.V}: {meshURI}...");
 			if (assetTarget.IsRemoved) {
-				DebugHelpers.Debug("SplitMeshByUVTilesTask: assetTarget.IsRemoved ?!");
+				ResoniteUVTileSplitter.Debug("SplitMeshByUVTilesTask: assetTarget.IsRemoved ?!");
 				assetTarget = originalRenderer.World.AssetsSlot.AddSlot($"{originalRenderer.Slot}");
 			}
 			StaticMesh staticMesh = assetTarget.AttachStaticMesh(meshURI, false);
@@ -102,6 +102,6 @@ internal static class Algorithm {
 			UniversalImporter.SpawnText(reportSlot, "UV Tile Splitting Errors", $"Statistics:\n{statistics}\n\nCheck the Resonite log file for a list of triangles!");
 		}
 		setStatus($"Done! ({meshURIs.Count} tiles)");
-		DebugHelpers.Msg($" {trianglesWithIssues.Count} errors");
+		ResoniteUVTileSplitter.Msg($" {trianglesWithIssues.Count} errors");
 	}
 }
